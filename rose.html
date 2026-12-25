@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ты чудо ✨</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Распускающийся цветок из слов «ты чудо»"></canvas>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#000000');tg.setBackgroundColor('#000000')}catch(e){}}
+const c=document.getElementById('c'),g=c.getContext('2d');
+const WORD='ты•чудо•',LAYERS=[[5,.45],[7,.65],[8,.85],[9,1.05]];
+let W,H,cell,start=performance.now();
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);cell=Math.max(4.5,Math.min(W,H*.8)/78)}
+addEventListener('resize',size);size();
+c.addEventListener('click',()=>start=performance.now());
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function frame(now){
+  const t=((now-start)/1000)%15,bloom=ease((t-.5)/4.5),yaw=t*.45;
+  g.fillStyle='#000';g.fillRect(0,0,W,H);
+  const cells=new Map(),R=Math.min(W*.4,H*.3),cx=W/2,cy=H*.46;
+  LAYERS.forEach(([k,len],layer)=>{
+    for(let i=0;i<k;i++){
+      const phi=2*Math.PI*i/k+layer*.37+yaw;
+      const tilt=1.45+((1.05-layer*.3)-1.45)*bloom;
+      for(let a=0;a<=30;a++)for(let b=-12;b<=12;b++){
+        const u=a/30,v=b/12,an=tilt-.5*bloom*u*u+(1-bloom)*.6*u;
+        const r=len*u*Math.cos(an),w=len*.42*Math.sin(Math.PI*Math.min(u*.85+.04,1))**.7*v;
+        const x=r*Math.cos(phi)-w*Math.sin(phi),z=r*Math.sin(phi)+w*Math.cos(phi);
+        const y=len*u*Math.sin(an)+v*v*.12*u;
+        const sy=z*.62-y*.72,depth=z*.72+y*.62;
+        const gx=Math.round((cx+x*R)/cell),gy=Math.round((cy+sy*R)/cell),key=gx+','+gy;
+        const old=cells.get(key);
+        if(!old||depth>old.d){
+          let l=.25+.55*u+.2*Math.cos(phi-2.2);
+          if(Math.abs(v)>.82||u>.93)l+=.3;
+          cells.set(key,{gx,gy,d:depth,l:Math.min(1,l)});
+        }
+      }
+    }
+  });
+  g.font=`bold ${cell*1.25}px Menlo,Consolas,monospace`;g.textAlign='center';g.textBaseline='middle';
+  const out=ease((t-11.5)/2.8),fadeIn=ease(t/1);
+  cells.forEach(({gx,gy,l})=>{
+    let x=gx*cell,y=gy*cell;
+    if(out){const s=Math.sin(gx*12.9+gy*78.2)*43758.5,n=s-Math.floor(s),an=n*6.283;
+      x+=Math.cos(an)*out*W*.5*n;y+=Math.sin(an)*out*H*.3*n-out*60}
+    const white=ease((l-.78)/.2);
+    g.fillStyle=`rgba(${70+120*l+65*white|0},${30+60*l+165*white|0},${140+115*l|0},${fadeIn*(1-out)})`;
+    g.fillText(WORD[(((gx+gy*3)%WORD.length)+WORD.length)%WORD.length],x,y);
+  });
+  g.globalAlpha=ease((t-4)/1.5)*(1-out);
+  g.fillStyle='#e4d4ff';g.font='italic 28px Georgia,serif';
+  g.fillText('ты чудо ✨',cx,H*.84);g.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
